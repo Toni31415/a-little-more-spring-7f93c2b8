@@ -13,3 +13,9 @@ body.lights-paused .living-light,body.lights-asleep .living-light{animation-play
 @keyframes gentle-lamp{0%,15%{opacity:.15}85%,100%{opacity:1}}
 #motion{display:inline-block!important}
 @media(prefers-reduced-motion:reduce){.living-light{animation:none!important;opacity:.65}}
+
+/* A bounded reveal reuses the already drawn canvas; no canvas animation loop. */
+#fractal{transform-origin:32% 90%}
+#replay{display:inline-block!important}
+#forever:focus{outline:none}
+@media(max-width:750px){#fractal{transform-origin:50% 62%}}
