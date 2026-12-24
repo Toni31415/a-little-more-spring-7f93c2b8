@@ -6,6 +6,10 @@ const colors=['#ffd27b','#ff668b','#62e6dc','#bba0ff','#9be89c'];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let paused=true,opened=false,started=0,last=0,clock=0,W=0,H=0,branches=[],bulbs=[],snow=[];
 const sky=document.getElementById('sky'),s=sky.getContext('2d'),tree=document.getElementById('fractal'),c=tree.getContext('2d');
+let sparklePaused=reduced.matches;
+const livingLights=document.createElement('div');livingLights.className='living-lights';livingLights.setAttribute('aria-hidden','true');revealLayerInit();
+function revealLayerInit(){document.getElementById('reveal').append(livingLights);}
+function placeLivingLights(){livingLights.replaceChildren();const candidates=bulbs.filter(b=>!b.star);const count=Math.min(18,candidates.length);for(let i=0;i<count;i++){const b=candidates[Math.floor((i+.5)*candidates.length/count)],lamp=document.createElement('i');lamp.className='living-light';lamp.style.cssText=`left:${b.x}px;top:${b.y}px;--light:hsl(${b.hue},95%,78%);--delay:${-i*.37}s;--duration:${2.6+(i%5)*.35}s`;livingLights.append(lamp);}}
 const present=document.getElementById('present'),reveal=document.getElementById('reveal'),motion=document.getElementById('motion');
 function light(parent,x,y,i){const b=document.createElement('b');b.style.cssText=`left:${x}%;top:${y}%;--bulb:${colors[i%colors.length]};--delay:${-i*.23}s`;parent.append(b);}
 for(let i=0;i<34;i++)light(document.querySelector('.garland'),i*3,0,i);
@@ -18,7 +22,7 @@ branches.push({x:baseX,y:baseY+height*.03,nx:baseX,ny:baseY-height,depth:7,level
 bulbs.push({x:baseX,y:baseY-height,hue:43,phase:0,level:4,star:true});
 return{baseX,baseY,height,scale};}
 let shape;
-function size(){W=innerWidth;H=innerHeight;const d=1;for(const [el,ctx]of[[sky,s],[tree,c]]){el.width=W*d;el.height=H*d;ctx.setTransform(d,0,0,d,0,0);}snow=Array.from({length:W<750?18:28},()=>({x:Math.random()*W,y:Math.random()*H,r:.6+Math.random()*2,v:.3+Math.random()*.8,p:Math.random()*6}));shape=build();}
+function size(){W=innerWidth;H=innerHeight;const d=1;for(const [el,ctx]of[[sky,s],[tree,c]]){el.width=W*d;el.height=H*d;ctx.setTransform(d,0,0,d,0,0);}snow=Array.from({length:W<750?18:28},()=>({x:Math.random()*W,y:Math.random()*H,r:.6+Math.random()*2,v:.3+Math.random()*.8,p:Math.random()*6}));shape=build();placeLivingLights();}
 function frame(){
 s.clearRect(0,0,W,H);for(const f of snow){if(!paused&&!document.hidden){f.y+=f.v*dt;f.x+=Math.sin(clock*.008+f.p)*.22*dt;if(f.y>H+5){f.y=-5;f.x=Math.random()*W;}}s.fillStyle=`rgba(235,249,255,${.35+f.r*.15})`;s.beginPath();s.arc(f.x,f.y,f.r,0,Math.PI*2);s.fill();}
 if(opened){c.clearRect(0,0,W,H);const progress=paused?1:Math.min(1,(clock-started)/250);const {baseX,baseY,height}=shape;
@@ -31,8 +35,9 @@ for(const b of bulbs){if(progress*12<b.level+1)continue;const glow=.45+.45*Math.
 c.shadowBlur=0;c.globalCompositeOperation='source-over';}
 }
 function startFrames(){frame();}
-function syncPause(){document.body.classList.toggle('paused',paused);motion.textContent=paused?'Pokreni animaciju':'Pauziraj animaciju';motion.setAttribute('aria-pressed',String(paused));}
-motion.hidden=true;
+function syncPause(){document.body.classList.add('paused');document.body.classList.toggle('lights-paused',sparklePaused);motion.textContent=sparklePaused?'Pokreni lampice':'Pauziraj lampice';motion.setAttribute('aria-pressed',String(sparklePaused));}
+motion.hidden=false;motion.addEventListener('click',()=>{sparklePaused=!sparklePaused;syncPause();});
+document.addEventListener('visibilitychange',()=>document.body.classList.toggle('lights-asleep',document.hidden));
 function openGift(){present.classList.add('opening');present.disabled=true;setTimeout(()=>{opened=true;started=clock;reveal.hidden=false;document.body.classList.add('revealed');document.getElementById('forever').focus({preventScroll:true});syncPause();startFrames();},reduced.matches?0:700);}
 present.addEventListener('click',openGift);
 document.getElementById('back-letter').addEventListener('click',()=>{opened=false;reveal.hidden=true;document.body.classList.remove('revealed');present.classList.remove('opening');present.disabled=false;present.focus();syncPause();startFrames();});
