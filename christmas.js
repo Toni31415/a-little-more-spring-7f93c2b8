@@ -17,7 +17,7 @@ for(let i=0;i<78;i++){const y=9+i*1.12,width=8+y*.46,x=50+Math.sin(i*.72)*width;
 function build(){branches=[];bulbs=[];const mobile=W<750;const baseX=mobile?W*.5:W*.32,baseY=mobile?H*.62:H*.9,height=mobile?Math.min(H*.52,W*1.25):H*.76,scale=height/700;
 function branch(x,y,len,angle,depth,level,hue){if(branches.length>=MAX_BRANCHES)return;const nx=x+Math.cos(angle)*len,ny=y+Math.sin(angle)*len;branches.push({x,y,nx,ny,depth,level,hue});bulbs.push({x:nx,y:ny,hue,phase:Math.random()*6.28,level});if(depth<=0)return;branch(nx,ny,len*.65,angle-.48,depth-1,level+1,(hue+28)%360);branch(nx,ny,len*.65,angle+.48,depth-1,level+1,(hue+330)%360);}
 // Repeated, self-similar branching forms a fir-shaped fractal canopy.
-for(let tier=0;tier<12;tier++){const t=tier/12,y=baseY-height*t;const spread=(1-t)*height*.33;for(const side of [-1,1]){const angle=side===1?-.43:-Math.PI+.43;branch(baseX,y,spread*.68,angle,MAX_DEPTH,tier*.28,35+tier*24);}}
+for(let tier=0;tier<10;tier++){const t=tier/10,y=baseY-height*t;const spread=(1-t)*height*.33;for(const side of [-1,1]){const angle=side===1?-.43:-Math.PI+.43;branch(baseX,y,spread*.68,angle,MAX_DEPTH,tier*.28,35+tier*24);}}
 branches.push({x:baseX,y:baseY+height*.03,nx:baseX,ny:baseY-height,depth:7,level:0,hue:40});
 bulbs.push({x:baseX,y:baseY-height,hue:43,phase:0,level:4,star:true});
 return{baseX,baseY,height,scale};}
@@ -38,12 +38,30 @@ function startFrames(){frame();}
 function syncPause(){document.body.classList.add('paused');document.body.classList.toggle('lights-paused',sparklePaused);motion.textContent=sparklePaused?'Pokreni lampice':'Pauziraj lampice';motion.setAttribute('aria-pressed',String(sparklePaused));}
 motion.hidden=false;motion.addEventListener('click',()=>{sparklePaused=!sparklePaused;syncPause();});
 document.addEventListener('visibilitychange',()=>document.body.classList.toggle('lights-asleep',document.hidden));
-function openGift(){present.classList.add('opening');present.disabled=true;setTimeout(()=>{opened=true;started=clock;reveal.hidden=false;document.body.classList.add('revealed');document.getElementById('forever').focus({preventScroll:true});syncPause();startFrames();},reduced.matches?0:700);}
+let giftTimer=0,revealAnimation=null;
+function resetGift(){
+clearTimeout(giftTimer);if(revealAnimation){revealAnimation.cancel();revealAnimation=null;}
+opened=false;reveal.hidden=true;reveal.scrollTop=0;document.body.classList.remove('revealed','lights-asleep');
+present.classList.remove('opening');present.disabled=false;sparklePaused=reduced.matches;
+tree.style.transform='';tree.style.opacity='';livingLights.style.opacity='';syncPause();
+}
+function animateReveal(){
+if(revealAnimation)revealAnimation.cancel();
+if(reduced.matches)return;
+revealAnimation=tree.animate([{transform:'scaleY(.04)',opacity:0},{transform:'scaleY(1)',opacity:1}],{duration:2200,easing:'cubic-bezier(.2,.7,.25,1)',fill:'none'});
+livingLights.animate([{opacity:0},{opacity:0,offset:.7},{opacity:1}],{duration:2200,fill:'none'});
+}
+function openGift(){
+if(present.disabled)return;present.disabled=true;present.classList.add('opening');
+giftTimer=setTimeout(()=>{opened=true;reveal.hidden=false;document.body.classList.add('revealed');syncPause();frame();animateReveal();document.getElementById('forever').focus({preventScroll:true});},reduced.matches?0:350);
+}
 present.addEventListener('click',openGift);
-document.getElementById('back-letter').addEventListener('click',()=>{opened=false;reveal.hidden=true;document.body.classList.remove('revealed');present.classList.remove('opening');present.disabled=false;present.focus();syncPause();startFrames();});
-document.getElementById('replay').hidden=true;
-document.getElementById('replay').addEventListener('click',()=>{started=clock;paused=true;syncPause();startFrames();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened)document.getElementById('back-letter').click();});
+document.getElementById('back-letter').addEventListener('click',()=>{resetGift();present.focus();});
+document.getElementById('replay').hidden=false;
+document.getElementById('replay').addEventListener('click',()=>{sparklePaused=reduced.matches;syncPause();frame();animateReveal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened){resetGift();present.focus();}});
+addEventListener('pageshow',()=>{resetGift();});
+addEventListener('pagehide',()=>{resetGift();});
 let resizeTimer;
 addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{size();frame();},200);});
 size();syncPause();frame();
