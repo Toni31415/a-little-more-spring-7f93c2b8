@@ -4,3 +4,12 @@
 
 /* Static safe edition: no repeating effects or expensive compositing. */
 *,*::before,*::after{animation:none!important;transition:none!important;filter:none!important;backdrop-filter:none!important}#sky{opacity:.55}.tree-lights b{box-shadow:0 0 5px var(--bulb)}#motion,#replay{display:none!important}
+
+/* Only these 18 small elements animate; canvas and snow stay static. */
+.living-lights{position:absolute;inset:0;pointer-events:none;z-index:1;contain:layout style}
+.living-light{position:absolute;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);background:var(--light);box-shadow:0 0 6px var(--light);opacity:.2;animation:gentle-lamp var(--duration) ease-in-out var(--delay) infinite alternate!important}
+body.paused .living-light{animation-play-state:running!important}
+body.lights-paused .living-light,body.lights-asleep .living-light{animation-play-state:paused!important}
+@keyframes gentle-lamp{0%,15%{opacity:.15}85%,100%{opacity:1}}
+#motion{display:inline-block!important}
+@media(prefers-reduced-motion:reduce){.living-light{animation:none!important;opacity:.65}}
